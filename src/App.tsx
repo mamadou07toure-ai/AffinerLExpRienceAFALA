@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 type Screen = "home" | "worlds" | "record" | "validate" | "leaderboard" | "profile";
+type ExperienceMode = "decouverte" | "equilibre" | "immersion";
+type GuideId = "aissatou" | "mamadou" | "mmah";
 type IconName =
   | "home"
   | "play"
@@ -157,6 +159,10 @@ const worlds = [
     icon: "Aa",
     tone: "orange",
     levels: 12,
+    image: "/world-salutations.webp",
+    location: "Conakry · Le quartier",
+    prompt: "Comment saluerais-tu cette personne ?",
+    context: "Vous vous rencontrez le matin devant une maison du quartier.",
   },
   {
     id: "02",
@@ -166,6 +172,10 @@ const worlds = [
     icon: "₣",
     tone: "blue",
     levels: 16,
+    image: "/world-market.webp",
+    location: "Conakry · Le marché",
+    prompt: "Comment demanderais-tu le prix de ce produit ?",
+    context: "Tu souhaites acheter un produit au marché et engager la conversation.",
   },
   {
     id: "03",
@@ -175,17 +185,31 @@ const worlds = [
     icon: "⌂",
     tone: "violet",
     levels: 14,
+    image: "/world-home.webp",
+    location: "Kindia · La cour familiale",
+    prompt: "Comment présenterais-tu cet objet de la maison ?",
+    context: "Un proche te demande de décrire un objet utilisé dans la cour.",
   },
   {
     id: "04",
-    title: "Culture guinéenne",
-    desc: "Traditions, récits et vie communautaire",
+    title: "Nature et environnement",
+    desc: "Paysages, plantes, météo et environnement",
     progress: 0,
     icon: "✦",
     tone: "green",
     levels: 20,
+    image: "/world-nature.webp",
+    location: "Fouta-Djalon · Les hauts plateaux",
+    prompt: "Comment décrirais-tu ce paysage ?",
+    context: "Tu racontes à un proche ce que tu observes dans ce paysage naturel.",
   },
 ];
+
+const guides: Record<GuideId, { name: string; avatar: string; role: string }> = {
+  aissatou: { name: "Aïssatou", avatar: "/avatar-2.webp", role: "Guide bienveillante" },
+  mamadou: { name: "Mamadou", avatar: "/avatar-1.webp", role: "Guide aventure" },
+  mmah: { name: "M’Mah", avatar: "/avatar-4.webp", role: "Guide communauté" },
+};
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -429,7 +453,28 @@ function Home({ go }: { go: (s: Screen) => void }) {
   );
 }
 
-function Worlds({ go }: { go: (s: Screen) => void }) {
+function Worlds({
+  mode,
+  guideId,
+  setMode,
+  setGuideId,
+  startWorld,
+  preferencesOpen,
+  setPreferencesOpen,
+}: {
+  mode: ExperienceMode;
+  guideId: GuideId;
+  setMode: (mode: ExperienceMode) => void;
+  setGuideId: (guide: GuideId) => void;
+  startWorld: (worldId: string) => void;
+  preferencesOpen: boolean;
+  setPreferencesOpen: (open: boolean) => void;
+}) {
+  const modeLabels: Record<ExperienceMode, string> = {
+    decouverte: "Découverte",
+    equilibre: "Équilibré",
+    immersion: "Immersion",
+  };
   return (
     <main className="page worlds-page">
       <div className="page-title">
@@ -438,20 +483,32 @@ function Worlds({ go }: { go: (s: Screen) => void }) {
           <h1>Choisis ton monde</h1>
           <p>Chaque mission est adaptée à ton niveau. Tu peux avancer à ton rythme.</p>
         </div>
-        <div className="language-switcher">
-          <span>Langue de jeu</span>
-          <button>
-            Soussou <Icon name="arrow" size={16} />
+        <div className="world-preferences">
+          <div>
+            <span>Expérience actuelle</span>
+            <strong>{modeLabels[mode]}</strong>
+          </div>
+          <button onClick={() => setPreferencesOpen(true)}>
+            <Icon name="user" size={18} /> Personnaliser
           </button>
         </div>
       </div>
       <div className="worlds-grid">
-        {worlds.map((world, i) => (
+        {worlds.map((world) => (
           <article className={`world-card world-card--${world.tone}`} key={world.id}>
             <div className="world-card__scene">
+              <img className="world-background" src={world.image} alt={world.location} />
+              <div className="scene-shade" />
               <span className="world-index">MONDE {world.id}</span>
-              <div className="world-symbol">{world.icon}</div>
-              {i === 0 && <img src="/afala-guide.png" alt="" />}
+              <span className="world-location">{world.location}</span>
+              <div className="world-guide">
+                <UserAvatar
+                  src={guides[guideId].avatar}
+                  name={guides[guideId].name}
+                  size="medium"
+                />
+                <span>{guides[guideId].name}</span>
+              </div>
             </div>
             <div className="world-card__content">
               <div className="world-card__title">
@@ -471,15 +528,96 @@ function Worlds({ go }: { go: (s: Screen) => void }) {
                 </div>
               </div>
               <Button
-                onClick={() => go(i === 0 ? "record" : "worlds")}
-                variant={i === 0 ? "primary" : "secondary"}
+                onClick={() => startWorld(world.id)}
+                variant={world.progress ? "primary" : "secondary"}
               >
-                {i === 0 ? "Continuer l’aventure" : world.progress ? "Reprendre" : "Découvrir"}
+                {world.progress ? "Continuer l’aventure" : "Découvrir"}
               </Button>
             </div>
           </article>
         ))}
       </div>
+      {preferencesOpen && (
+        <div className="preference-overlay" role="presentation">
+          <section className="game-preferences" role="dialog" aria-modal="true">
+            <header>
+              <div>
+                <span className="eyebrow">PRÉFÉRENCES DE JEU</span>
+                <h2>Une aventure qui te ressemble</h2>
+                <p>Tu peux modifier ces choix à tout moment. Aucun monde ne sera bloqué.</p>
+              </div>
+              <button
+                className="icon-button"
+                onClick={() => setPreferencesOpen(false)}
+                aria-label="Fermer"
+              >
+                <Icon name="close" />
+              </button>
+            </header>
+            <div className="preference-section">
+              <h3>Style d’expérience</h3>
+              <div className="mode-options">
+                {(
+                  [
+                    ["decouverte", "Découverte", "Consignes courtes, visuelles et rassurantes"],
+                    ["equilibre", "Équilibré", "Situations naturelles et difficulté progressive"],
+                    ["immersion", "Immersion", "Dialogues détaillés et contextes plus complexes"],
+                  ] as const
+                ).map(([id, label, description]) => (
+                  <button
+                    key={id}
+                    className={mode === id ? "selected" : ""}
+                    onClick={() => setMode(id)}
+                  >
+                    <span>{id === "decouverte" ? "01" : id === "equilibre" ? "02" : "03"}</span>
+                    <div>
+                      <strong>{label}</strong>
+                      <small>{description}</small>
+                    </div>
+                    {mode === id && <Icon name="check" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="preference-section">
+              <h3>Choisis ton guide</h3>
+              <div className="guide-options">
+                {(Object.entries(guides) as [GuideId, (typeof guides)[GuideId]][]).map(
+                  ([id, guide]) => (
+                    <button
+                      key={id}
+                      className={guideId === id ? "selected" : ""}
+                      onClick={() => setGuideId(id)}
+                    >
+                      <UserAvatar
+                        src={guide.avatar}
+                        name={guide.name}
+                        size="medium"
+                        speaking={guideId === id}
+                      />
+                      <strong>{guide.name}</strong>
+                      <small>{guide.role}</small>
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+            <div className="preference-accessibility">
+              <Icon name="shield" />
+              <div>
+                <strong>Animations respectueuses</strong>
+                <p>
+                  Les mouvements sont automatiquement réduits si ton appareil demande moins
+                  d’animations.
+                </p>
+              </div>
+            </div>
+            <Button onClick={() => setPreferencesOpen(false)} className="full-button">
+              Enregistrer mes préférences
+            </Button>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
@@ -503,9 +641,15 @@ function Waveform({ active = false }: { active?: boolean }) {
 function RecordScreen({
   back,
   onRecorded,
+  world,
+  mode,
+  guideId,
 }: {
   back: () => void;
   onRecorded: (url: string) => void;
+  world: (typeof worlds)[number];
+  mode: ExperienceMode;
+  guideId: GuideId;
 }) {
   const [phase, setPhase] = useState<"prepare" | "ready" | "recording" | "review" | "saved">(
     "prepare",
@@ -516,6 +660,13 @@ function RecordScreen({
   const mediaRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
+  const guide = guides[guideId];
+  const instruction =
+    mode === "decouverte"
+      ? "Regarde l’image. Dis une phrase simple avec tes propres mots."
+      : mode === "immersion"
+        ? `${world.context} Formule une réponse complète et naturelle adaptée à cette situation.`
+        : `${world.context} Réponds naturellement dans la langue choisie.`;
 
   useEffect(
     () => () => {
@@ -599,21 +750,41 @@ function RecordScreen({
       </header>
       <div className="game-stage">
         <div className="game-scene">
-          <div className="scene-label">Conakry · Le quartier</div>
-          <img src="/afala-guide.png" alt="Aïssatou salue le joueur dans une scène de quartier" />
+          <img className="game-environment" src={world.image} alt={world.location} />
+          <div className="game-scene-overlay" />
+          <div className="scene-label">{world.location}</div>
+          <div className="game-character">
+            <UserAvatar
+              src={guide.avatar}
+              name={guide.name}
+              size="large"
+              speaking={phase === "prepare"}
+            />
+            <div className="character-bubble">
+              {phase === "prepare"
+                ? "Observe la scène, puis écoute la consigne."
+                : phase === "recording"
+                  ? "Je t’écoute…"
+                  : "Prends ton temps."}
+            </div>
+          </div>
           <div className="character-name">
-            <strong>Aïssatou</strong>
-            <span>Guide du monde</span>
+            <strong>{guide.name}</strong>
+            <span>
+              {guide.role} · Mode{" "}
+              {mode === "decouverte"
+                ? "Découverte"
+                : mode === "immersion"
+                  ? "Immersion"
+                  : "Équilibré"}
+            </span>
           </div>
         </div>
         <section className="record-panel">
           <div className="record-context">
-            <span className="eyebrow">LES SALUTATIONS · SOUSSOU</span>
-            <h1>Comment saluerais-tu cette personne&nbsp;?</h1>
-            <p>
-              Imagine que vous vous rencontrez le matin. Réponds naturellement dans la langue
-              choisie.
-            </p>
+            <span className="eyebrow">{world.title.toUpperCase()} · SOUSSOU</span>
+            <h1>{world.prompt}</h1>
+            <p>{instruction}</p>
             <div className="context-note">
               <Icon name="shield" size={18} />
               <span>Ne dis pas ton nom ni d’information personnelle.</span>
@@ -897,7 +1068,7 @@ function Validation({ localAudio }: { localAudio: string }) {
   );
 }
 
-function Profile() {
+function Profile({ openGamePreferences }: { openGamePreferences: () => void }) {
   return (
     <main className="page profile-page">
       <section className="profile-hero">
@@ -1009,6 +1180,22 @@ function Profile() {
           </p>
         </div>
         <Button variant="ghost">Gérer ma confidentialité</Button>
+      </div>
+      <div className="game-settings-card">
+        <div className="game-settings-preview">
+          <UserAvatar src="/avatar-2.webp" name="Aïssatou" size="medium" speaking />
+          <Icon name="play" />
+        </div>
+        <div>
+          <span className="eyebrow">PARAMÈTRES DE JEU</span>
+          <h2>Personnalise ton aventure</h2>
+          <p>
+            Change ton guide, le niveau d’immersion et la complexité des consignes à tout moment.
+          </p>
+        </div>
+        <Button variant="secondary" onClick={openGamePreferences}>
+          Modifier mes préférences
+        </Button>
       </div>
     </main>
   );
@@ -1334,13 +1521,42 @@ export default function App() {
     () => localStorage.getItem("afala-onboarded") === "yes",
   );
   const [localAudio, setLocalAudio] = useState("");
+  const [selectedWorldId, setSelectedWorldId] = useState("01");
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(
+    () => (localStorage.getItem("afala-experience-mode") as ExperienceMode) || "equilibre",
+  );
+  const [guideId, setGuideId] = useState<GuideId>(
+    () => (localStorage.getItem("afala-guide") as GuideId) || "aissatou",
+  );
+  const [gamePreferencesOpen, setGamePreferencesOpen] = useState(false);
+  const selectedWorld = worlds.find((world) => world.id === selectedWorldId) || worlds[0];
+  const updateMode = (mode: ExperienceMode) => {
+    setExperienceMode(mode);
+    localStorage.setItem("afala-experience-mode", mode);
+  };
+  const updateGuide = (guide: GuideId) => {
+    setGuideId(guide);
+    localStorage.setItem("afala-guide", guide);
+  };
+  const startWorld = (worldId: string) => {
+    setSelectedWorldId(worldId);
+    setScreen("record");
+  };
   const finishOnboarding = () => {
     localStorage.setItem("afala-onboarded", "yes");
     setOnboarded(true);
   };
   if (!onboarded) return <Welcome onDone={finishOnboarding} />;
   if (screen === "record")
-    return <RecordScreen back={() => setScreen("home")} onRecorded={setLocalAudio} />;
+    return (
+      <RecordScreen
+        back={() => setScreen("worlds")}
+        onRecorded={setLocalAudio}
+        world={selectedWorld}
+        mode={experienceMode}
+        guideId={guideId}
+      />
+    );
   return (
     <div className="app-shell">
       <AppHeader onProfile={() => setScreen("profile")} />
@@ -1370,10 +1586,27 @@ export default function App() {
         ))}
       </div>
       {screen === "home" && <Home go={setScreen} />}
-      {screen === "worlds" && <Worlds go={setScreen} />}
+      {screen === "worlds" && (
+        <Worlds
+          mode={experienceMode}
+          guideId={guideId}
+          setMode={updateMode}
+          setGuideId={updateGuide}
+          startWorld={startWorld}
+          preferencesOpen={gamePreferencesOpen}
+          setPreferencesOpen={setGamePreferencesOpen}
+        />
+      )}
       {screen === "validate" && <Validation localAudio={localAudio} />}
       {screen === "leaderboard" && <Leaderboard />}
-      {screen === "profile" && <Profile />}
+      {screen === "profile" && (
+        <Profile
+          openGamePreferences={() => {
+            setGamePreferencesOpen(true);
+            setScreen("worlds");
+          }}
+        />
+      )}
       <BottomNav screen={screen} setScreen={setScreen} />
     </div>
   );
