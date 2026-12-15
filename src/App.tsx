@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-type Screen = "home" | "worlds" | "record" | "validate" | "profile";
+type Screen = "home" | "worlds" | "record" | "validate" | "leaderboard" | "profile";
 type IconName =
   | "home"
   | "play"
@@ -199,6 +199,36 @@ function Brand({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function UserAvatar({
+  src,
+  name,
+  size = "medium",
+  online = false,
+  speaking = false,
+}: {
+  src: string;
+  name: string;
+  size?: "small" | "medium" | "large";
+  online?: boolean;
+  speaking?: boolean;
+}) {
+  return (
+    <div
+      className={`user-avatar user-avatar--${size} ${online ? "is-online" : ""} ${speaking ? "is-speaking" : ""}`}
+    >
+      <img src={src} alt={`Portrait de ${name}`} />
+      {online && <i aria-label="En ligne" />}
+      {speaking && (
+        <span className="avatar-sound" aria-label="Parle actuellement">
+          <b />
+          <b />
+          <b />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function AppHeader({ onProfile }: { onProfile: () => void }) {
   return (
     <header className="app-header">
@@ -210,8 +240,8 @@ function AppHeader({ onProfile }: { onProfile: () => void }) {
         <button className="icon-button" aria-label="Notifications">
           <Icon name="bell" />
         </button>
-        <button className="avatar avatar--small" aria-label="Ouvrir le profil" onClick={onProfile}>
-          MK
+        <button className="avatar-trigger" aria-label="Ouvrir le profil" onClick={onProfile}>
+          <UserAvatar src="/avatar-1.webp" name="Mamadou" size="small" online />
         </button>
       </div>
     </header>
@@ -223,7 +253,7 @@ function BottomNav({ screen, setScreen }: { screen: Screen; setScreen: (s: Scree
     { id: "home", label: "Accueil", icon: "home" },
     { id: "worlds", label: "Jouer", icon: "play" },
     { id: "validate", label: "Valider", icon: "check" },
-    { id: "profile", label: "Classement", icon: "trophy" },
+    { id: "leaderboard", label: "Classement", icon: "trophy" },
     { id: "profile", label: "Profil", icon: "user" },
   ];
   return (
@@ -376,7 +406,13 @@ function Home({ go }: { go: (s: Screen) => void }) {
               Commencer la validation
             </Button>
           </div>
-          <div className="rank-card">
+          <div
+            className="rank-card"
+            onClick={() => go("leaderboard")}
+            onKeyDown={(event) => event.key === "Enter" && go("leaderboard")}
+            role="button"
+            tabIndex={0}
+          >
             <span>Classement de la semaine</span>
             <div>
               <strong># 24</strong>
@@ -773,7 +809,14 @@ function Validation({ localAudio }: { localAudio: string }) {
             <Icon name="shield" size={16} /> Contribution anonyme
           </span>
           <div className={`anon-avatar ${played ? "speaking" : ""}`}>
-            <img src="/afala-guide.png" alt="Avatar anonyme animé pendant la lecture" />
+            <img src="/avatar-4.webp" alt="Avatar anonyme animé pendant la lecture" />
+            {played && (
+              <span className="avatar-sound" aria-label="Lecture en cours">
+                <b />
+                <b />
+                <b />
+              </span>
+            )}
           </div>
           <div className="audio-card">
             <div className="audio-card__top">
@@ -858,7 +901,7 @@ function Profile() {
   return (
     <main className="page profile-page">
       <section className="profile-hero">
-        <div className="avatar avatar--large">MK</div>
+        <UserAvatar src="/avatar-1.webp" name="Mamadou" size="large" online />
         <div>
           <span className="eyebrow eyebrow--light">EXPLORATEUR · NIVEAU 8</span>
           <h1>Mamadou K.</h1>
@@ -967,6 +1010,209 @@ function Profile() {
         </div>
         <Button variant="ghost">Gérer ma confidentialité</Button>
       </div>
+    </main>
+  );
+}
+
+const rankingUsers = [
+  {
+    name: "Aïssatou D.",
+    city: "Kindia",
+    avatar: "/avatar-2.webp",
+    xp: 3280,
+    level: 12,
+    reputation: 96,
+    delta: 2,
+    online: true,
+  },
+  {
+    name: "Ibrahima S.",
+    city: "Conakry",
+    avatar: "/avatar-1.webp",
+    xp: 3115,
+    level: 11,
+    reputation: 94,
+    delta: 0,
+    online: true,
+  },
+  {
+    name: "M’Mah C.",
+    city: "Nzérékoré",
+    avatar: "/avatar-4.webp",
+    xp: 2980,
+    level: 11,
+    reputation: 98,
+    delta: 4,
+    online: false,
+  },
+  {
+    name: "Mamadou K.",
+    city: "Conakry",
+    avatar: "/avatar-3.webp",
+    xp: 1840,
+    level: 8,
+    reputation: 92,
+    delta: 6,
+    online: true,
+    current: true,
+  },
+  {
+    name: "Boubacar B.",
+    city: "Labé",
+    avatar: "/avatar-5.webp",
+    xp: 1765,
+    level: 8,
+    reputation: 97,
+    delta: -1,
+    online: false,
+  },
+  {
+    name: "Nènè F.",
+    city: "Kankan",
+    avatar: "/avatar-6.webp",
+    xp: 1690,
+    level: 7,
+    reputation: 95,
+    delta: 3,
+    online: true,
+  },
+];
+
+function Leaderboard() {
+  const [period, setPeriod] = useState<"jour" | "semaine" | "mois">("jour");
+  const [language, setLanguage] = useState("Toutes");
+  const multipliers = { jour: 1, semaine: 3.4, mois: 8.2 };
+  const multiplier = multipliers[period];
+  const rankedUsers = rankingUsers.map((user, index) => ({
+    ...user,
+    xp: Math.round(user.xp * multiplier - index * (period === "jour" ? 0 : 37)),
+  }));
+  const podium = rankedUsers.slice(0, 3);
+
+  return (
+    <main className="page leaderboard-page">
+      <section className="leaderboard-hero">
+        <div>
+          <span className="eyebrow eyebrow--light">CLASSEMENT COMMUNAUTAIRE</span>
+          <h1>Les voix qui font avancer la Guinée</h1>
+          <p>
+            Découvre les joueurs les plus actifs. Le classement encourage la participation, jamais
+            l’obligation.
+          </p>
+        </div>
+        <div className="live-update">
+          <i />
+          Actualisé en direct
+          <small>il y a 12 s</small>
+        </div>
+      </section>
+
+      <div className="ranking-controls">
+        <div className="period-tabs" role="tablist" aria-label="Période du classement">
+          {(["jour", "semaine", "mois"] as const).map((item) => (
+            <button
+              key={item}
+              role="tab"
+              aria-selected={period === item}
+              className={period === item ? "active" : ""}
+              onClick={() => setPeriod(item)}
+            >
+              {item === "jour" ? "Aujourd’hui" : item === "semaine" ? "Cette semaine" : "Ce mois"}
+            </button>
+          ))}
+        </div>
+        <label className="ranking-filter">
+          <span>Langue</span>
+          <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+            <option>Toutes</option>
+            <option>Soussou</option>
+            <option>Pular</option>
+            <option>Malinké</option>
+            <option>Kissi</option>
+          </select>
+        </label>
+      </div>
+
+      <section className="podium" aria-label="Podium">
+        {[podium[1], podium[0], podium[2]].map((user, visualIndex) => {
+          const rank = visualIndex === 0 ? 2 : visualIndex === 1 ? 1 : 3;
+          return (
+            <article className={`podium-card podium-card--${rank}`} key={user.name}>
+              <div className="podium-rank">{rank}</div>
+              <UserAvatar
+                src={user.avatar}
+                name={user.name}
+                size={rank === 1 ? "large" : "medium"}
+                online={user.online}
+              />
+              <strong>{user.name}</strong>
+              <span>{user.city}</span>
+              <b>{user.xp.toLocaleString("fr-FR")} XP</b>
+              <small>Niveau {user.level}</small>
+            </article>
+          );
+        })}
+      </section>
+
+      <section className="ranking-board">
+        <div className="ranking-board__header">
+          <div>
+            <span className="eyebrow">CLASSEMENT · {language.toUpperCase()}</span>
+            <h2>Les contributeurs du {period}</h2>
+          </div>
+          <span className="privacy-note">
+            <Icon name="shield" size={16} /> Affichage public contrôlable
+          </span>
+        </div>
+        <div className="ranking-list">
+          <div className="ranking-row ranking-row--labels">
+            <span>Rang</span>
+            <span>Joueur</span>
+            <span>Niveau</span>
+            <span>Réputation</span>
+            <span>Progression</span>
+            <span>XP</span>
+          </div>
+          {rankedUsers.map((user, index) => (
+            <article
+              className={`ranking-row ${user.current ? "ranking-row--current" : ""}`}
+              key={user.name}
+            >
+              <div className="rank-number">
+                <strong>#{index + 1}</strong>
+                {user.delta !== 0 && (
+                  <small className={user.delta > 0 ? "up" : "down"}>
+                    {user.delta > 0 ? "↑" : "↓"} {Math.abs(user.delta)}
+                  </small>
+                )}
+              </div>
+              <div className="ranking-user">
+                <UserAvatar src={user.avatar} name={user.name} size="small" online={user.online} />
+                <div>
+                  <strong>
+                    {user.name} {user.current && <em>Vous</em>}
+                  </strong>
+                  <span>{user.city}</span>
+                </div>
+              </div>
+              <span className="level-pill">Niv. {user.level}</span>
+              <div className="reputation-score">
+                <Icon name="shield" size={16} /> {user.reputation}
+              </div>
+              <div className="mini-trend" aria-label="Progression récente">
+                {[35, 48, 43, 62, 56, 78, 92].map((height, barIndex) => (
+                  <i key={barIndex} style={{ height: `${height}%` }} />
+                ))}
+              </div>
+              <strong className="xp-score">{user.xp.toLocaleString("fr-FR")} XP</strong>
+            </article>
+          ))}
+        </div>
+      </section>
+      <p className="ranking-disclaimer">
+        Les profils mineurs sont masqués par défaut. Chaque joueur peut choisir de ne pas apparaître
+        publiquement.
+      </p>
     </main>
   );
 }
@@ -1100,7 +1346,7 @@ export default function App() {
       <AppHeader onProfile={() => setScreen("profile")} />
       <div className="desktop-rail">
         <Brand compact />
-        {(["home", "worlds", "validate", "profile"] as Screen[]).map((item) => (
+        {(["home", "worlds", "validate", "leaderboard", "profile"] as Screen[]).map((item) => (
           <button
             key={item}
             className={screen === item ? "active" : ""}
@@ -1115,7 +1361,9 @@ export default function App() {
                     ? "play"
                     : item === "validate"
                       ? "check"
-                      : "user"
+                      : item === "leaderboard"
+                        ? "trophy"
+                        : "user"
               }
             />
           </button>
@@ -1124,6 +1372,7 @@ export default function App() {
       {screen === "home" && <Home go={setScreen} />}
       {screen === "worlds" && <Worlds go={setScreen} />}
       {screen === "validate" && <Validation localAudio={localAudio} />}
+      {screen === "leaderboard" && <Leaderboard />}
       {screen === "profile" && <Profile />}
       <BottomNav screen={screen} setScreen={setScreen} />
     </div>
