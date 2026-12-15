@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Une plateforme ludique pour tous les âges en Guinée afin d’enregistrer, valider et préserver les langues nationales grâce à des missions vocales et des récompenses.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
