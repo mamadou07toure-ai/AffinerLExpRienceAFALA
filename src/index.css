@@ -111,48 +111,22 @@ button:disabled {
 }
 .brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.08rem;
 }
-.brand__mark {
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--white);
-  background: var(--orange);
-  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem;
-  display: grid;
-  place-items: center;
-  position: relative;
-  box-shadow: 0 0.4rem 1rem rgba(242, 140, 40, 0.28);
-}
-.brand__mark span {
-  font-family: "Russo One";
-  font-size: 1.45rem;
-}
-.brand__mark i {
-  position: absolute;
-  right: -0.25rem;
-  top: 0.65rem;
-  width: 0.35rem;
-  height: 1.1rem;
-  border-block: 2px solid var(--orange);
-  border-radius: 50%;
-}
-.brand strong {
+.brand img {
   display: block;
-  color: var(--blue);
-  font-family: "Russo One";
-  font-size: 1.3rem;
-  letter-spacing: 0.03em;
-  line-height: 1;
+  width: 10.5rem;
+  height: 2.85rem;
+  object-fit: contain;
 }
 .brand small {
   display: block;
-  margin-top: 0.25rem;
   color: var(--muted);
-  font-size: 0.58rem;
+  font-size: 0.5rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.15em;
 }
 .header-actions {
   display: flex;
@@ -1629,11 +1603,16 @@ button:disabled {
   top: 2rem;
   left: 3rem;
 }
-.welcome__brand .brand strong {
-  color: white;
-}
 .welcome__brand .brand small {
-  color: #b6cbda;
+  color: white;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+.welcome__brand .brand img {
+  width: 12rem;
+  height: 3.2rem;
+  padding: 0.15rem 0.35rem;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 0.6rem;
 }
 .welcome__visual {
   position: relative;
@@ -1887,6 +1866,10 @@ button:disabled {
   .brand small,
   .online-pill {
     display: none;
+  }
+  .brand img {
+    width: 7.8rem;
+    height: 2.4rem;
   }
   .page {
     width: calc(100% - 2rem);

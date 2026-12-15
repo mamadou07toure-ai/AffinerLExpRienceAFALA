@@ -190,16 +190,11 @@ const worlds = [
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand" aria-label="AFALA">
-      <div className="brand__mark">
-        <span>A</span>
-        <i />
-      </div>
-      {!compact && (
-        <div>
-          <strong>AFALA</strong>
-          <small>JOUE. PARLE. CONTRIBUE.</small>
-        </div>
-      )}
+      <img
+        src={compact ? "/afala-app-icon.webp" : "/afala-logo-horizontal.webp"}
+        alt={compact ? "Symbole AFALA" : "AFALA"}
+      />
+      {!compact && <small>JOUE. PARLE. CONTRIBUE.</small>}
     </div>
   );
 }
